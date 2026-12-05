@@ -1,5 +1,6 @@
-require('dotenv').config();
+const os = require('os');
 const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
@@ -63,8 +64,18 @@ async function startServer() {
   await connectDB();
   await ensureDefaultAdmin();
 
-  app.listen(PORT, () => {
-    console.log(`VMRK-Khalane server running on http://localhost:${PORT}`);
+  const HOST = process.env.HOST || '0.0.0.0';
+  app.listen(PORT, HOST, () => {
+    console.log(`VMRK-Khalane server running:`);
+    console.log(`  Local:   http://localhost:${PORT}`);
+    const nets = os.networkInterfaces();
+    for (const ifaces of Object.values(nets)) {
+      for (const net of ifaces || []) {
+        if (net.family === 'IPv4' && !net.internal) {
+          console.log(`  Mobile / Wi-Fi: http://${net.address}:${PORT}`);
+        }
+      }
+    }
   });
 }
 
