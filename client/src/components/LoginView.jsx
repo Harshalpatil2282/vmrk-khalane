@@ -28,12 +28,6 @@ export default function LoginView({ onLoginSuccess }) {
     }
   }
 
-  function fillQuick(u, p) {
-    setUsername(u);
-    setPassword(p);
-    setError('');
-  }
-
   return (
     <div className="page-container">
       {/* Hero Banner matching VMRK screenshot theme */}
@@ -95,7 +89,7 @@ export default function LoginView({ onLoginSuccess }) {
                   id="login-username"
                   type="text"
                   className="form-input"
-                  placeholder="Enter username (e.g. reg1, doc1, admin)"
+                  placeholder="Enter your username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
@@ -149,39 +143,6 @@ export default function LoginView({ onLoginSuccess }) {
                 {loading ? 'Logging in...' : 'LOGIN TO CAMP PORTAL'}
               </button>
             </form>
-
-            {/* Helpful quick-fill for seeded accounts (can be removed or hidden once passwords change) */}
-            <div style={{ marginTop: '18px', paddingTop: '14px', borderTop: '1px solid #eeeeee' }}>
-              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#666', marginBottom: '8px' }}>
-                Quick Demo Login Fill:
-              </div>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="chip-btn"
-                  onClick={() => fillQuick('admin', 'admin123')}
-                >
-                  <ShieldCheck size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-                  Admin
-                </button>
-                <button
-                  type="button"
-                  className="chip-btn"
-                  onClick={() => fillQuick('reg1', 'reg123')}
-                >
-                  <UserPlus size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-                  Registration (reg1)
-                </button>
-                <button
-                  type="button"
-                  className="chip-btn"
-                  onClick={() => fillQuick('doc1', 'doc123')}
-                >
-                  <Stethoscope size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-                  Doctor 1 (doc1)
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       </div>
