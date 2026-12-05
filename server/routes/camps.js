@@ -155,9 +155,9 @@ router.post('/', requireAuth, requireRole('admin'), async (req, res) => {
     }
 
     const docCount = Number(numberOfDoctors || 2);
-    if (!Number.isInteger(docCount) || docCount < 1 || docCount > 20) {
+    if (!Number.isInteger(docCount) || docCount < 1 || docCount > 50) {
       return res.status(400).json({
-        error: 'Number of doctors must be a whole number between 1 and 20.',
+        error: 'Number of doctors must be a whole number between 1 and 50.',
       });
     }
 
@@ -217,9 +217,9 @@ router.patch('/:id', requireAuth, requireRole('admin'), async (req, res) => {
 
     if (numberOfDoctors !== undefined) {
       const docCount = Number(numberOfDoctors);
-      if (!Number.isInteger(docCount) || docCount < 1 || docCount > 20) {
+      if (!Number.isInteger(docCount) || docCount < 1 || docCount > 50) {
         return res.status(400).json({
-          error: 'Number of doctors must be between 1 and 20.',
+          error: 'Number of doctors must be between 1 and 50.',
         });
       }
       camp.numberOfDoctors = docCount;

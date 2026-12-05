@@ -48,7 +48,7 @@ const patientSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: 1,
-      max: 20,
+      max: 50,
       index: true,
     },
     mainListNo: {

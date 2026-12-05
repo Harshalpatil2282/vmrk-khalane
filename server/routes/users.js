@@ -48,8 +48,8 @@ router.post('/', async (req, res) => {
     let docNo = null;
     if (role === 'doctor' && assignedDoctorNo !== undefined && assignedDoctorNo !== null && assignedDoctorNo !== '') {
       const parsed = Number(assignedDoctorNo);
-      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 20) {
-        return res.status(400).json({ error: 'Assigned Doctor No. must be between 1 and 20.' });
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 50) {
+        return res.status(400).json({ error: 'Assigned Doctor No. must be between 1 and 50.' });
       }
       docNo = parsed;
     }
@@ -93,8 +93,8 @@ router.patch('/:id', async (req, res) => {
         user.assignedDoctorNo = null;
       } else {
         const parsed = Number(assignedDoctorNo);
-        if (!Number.isInteger(parsed) || parsed < 1 || parsed > 20) {
-          return res.status(400).json({ error: 'Assigned Doctor No. must be between 1 and 20.' });
+        if (!Number.isInteger(parsed) || parsed < 1 || parsed > 50) {
+          return res.status(400).json({ error: 'Assigned Doctor No. must be between 1 and 50.' });
         }
         user.assignedDoctorNo = parsed;
       }

@@ -23,7 +23,7 @@ const campSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: 1,
-      max: 20,
+      max: 50,
       default: 2,
     },
     // Optional display names for each doctor station, e.g. { "1": "Dr. Sharma", "2": "Dr. Kaur" }

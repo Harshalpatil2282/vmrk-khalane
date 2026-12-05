@@ -8,6 +8,8 @@ import {
   Eye,
   KeyRound,
   MapPin,
+  Minus,
+  Plus,
   PlusCircle,
   Printer,
   RefreshCw,
@@ -112,14 +114,27 @@ export default function AdminView() {
     setCampModalOpen(true);
   }
 
+  function adjustDoctorCount(delta) {
+    setCampForm((prev) => {
+      const current = Number(prev.numberOfDoctors) || 1;
+      const next = Math.min(50, Math.max(1, current + delta));
+      return { ...prev, numberOfDoctors: next };
+    });
+  }
+
   async function handleSaveCamp(e) {
     e.preventDefault();
     setError('');
     setSuccessMsg('');
+    const docCount = Number(campForm.numberOfDoctors);
+    if (!Number.isInteger(docCount) || docCount < 1 || docCount > 50) {
+      setError('Number of Doctors must be between 1 and 50.');
+      return;
+    }
     try {
       const payload = {
         ...campForm,
-        numberOfDoctors: Number(campForm.numberOfDoctors),
+        numberOfDoctors: docCount,
       };
       if (editingCampId) {
         await api.camps.update(editingCampId, payload);
@@ -575,7 +590,7 @@ export default function AdminView() {
                     <input
                       type="number"
                       min={1}
-                      max={20}
+                      max={50}
                       className="form-input"
                       placeholder="e.g. 1 for D1, 2 for D2"
                       value={userForm.assignedDoctorNo}
@@ -1000,29 +1015,67 @@ export default function AdminView() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">No. of Doctors (1–20) *</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={20}
-                    className="form-input"
-                    value={campForm.numberOfDoctors}
-                    onChange={(e) =>
-                      setCampForm({
-                        ...campForm,
-                        numberOfDoctors: Math.min(20, Math.max(1, Number(e.target.value || 1))),
-                      })
-                    }
-                    required
-                  />
+                  <label className="form-label" htmlFor="camp-doctors-input">
+                    No. of Doctors (1–50) *
+                  </label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => adjustDoctorCount(-1)}
+                      aria-label="Decrease doctors"
+                      style={{ minWidth: '44px', minHeight: '44px', padding: '8px' }}
+                    >
+                      <Minus size={18} />
+                    </button>
+                    <input
+                      id="camp-doctors-input"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      className="form-input"
+                      style={{ textAlign: 'center', fontWeight: 700 }}
+                      value={campForm.numberOfDoctors}
+                      onChange={(e) => {
+                        const raw = e.target.value.replace(/\D/g, '');
+                        if (raw === '') {
+                          setCampForm({ ...campForm, numberOfDoctors: '' });
+                          return;
+                        }
+                        const num = Math.min(50, Number(raw));
+                        setCampForm({ ...campForm, numberOfDoctors: num });
+                      }}
+                      onBlur={() => {
+                        const n = Number(campForm.numberOfDoctors);
+                        if (!n || n < 1) {
+                          setCampForm((prev) => ({ ...prev, numberOfDoctors: 1 }));
+                        } else if (n > 50) {
+                          setCampForm((prev) => ({ ...prev, numberOfDoctors: 50 }));
+                        }
+                      }}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => adjustDoctorCount(1)}
+                      aria-label="Increase doctors"
+                      style={{ minWidth: '44px', minHeight: '44px', padding: '8px' }}
+                    >
+                      <Plus size={18} />
+                    </button>
+                  </div>
                 </div>
               </div>
 
               {/* Optional Doctor Names for D1..DN */}
               <div className="form-group">
                 <label className="form-label">Doctor Names (Optional — shown on queue buttons)</label>
-                <div className="grid-2" style={{ gap: '8px' }}>
-                  {Array.from({ length: Number(campForm.numberOfDoctors || 1) }, (_, i) => i + 1).map((n) => (
+                <div className="grid-2" style={{ gap: '8px', maxHeight: '190px', overflowY: 'auto', paddingRight: '2px' }}>
+                  {Array.from(
+                    { length: Math.min(50, Math.max(1, Number(campForm.numberOfDoctors) || 1)) },
+                    (_, i) => i + 1
+                  ).map((n) => (
                     <input
                       key={n}
                       type="text"
