@@ -4,6 +4,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  Edit3,
   ListOrdered,
   MapPin,
   Minus,
@@ -17,6 +18,7 @@ import {
   Users,
 } from 'lucide-react';
 import { api, formatTime } from '../api';
+import EditPatientModal from './EditPatientModal';
 
 const COMMON_ISSUES = [
   'Fever',
@@ -51,6 +53,7 @@ export default function RegistrationView({ user }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [tokenSlip, setTokenSlip] = useState(null);
+  const [editingPatient, setEditingPatient] = useState(null);
 
   // List & Queue View State
   const [listTab, setListTab] = useState('queues'); // 'queues' | 'main'
@@ -687,11 +690,24 @@ export default function RegistrationView({ user }) {
                             <div style={{ fontSize: '0.8rem', color: '#555' }}>
                               Age {p.age} • {p.weight} kg • {p.healthIssue}
                             </div>
-                            {idx === 0 && (
-                              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--saffron-hover)', marginTop: 3 }}>
-                                ▶ Next / In Checkup
-                              </div>
-                            )}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, gap: 6 }}>
+                              {idx === 0 ? (
+                                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--saffron-hover)' }}>
+                                  ▶ Next / In Checkup
+                                </span>
+                              ) : (
+                                <span />
+                              )}
+                              <button
+                                type="button"
+                                className="btn btn-outline btn-sm"
+                                style={{ minHeight: '30px', padding: '3px 8px', fontSize: '0.76rem' }}
+                                onClick={() => setEditingPatient(p)}
+                              >
+                                <Edit3 size={12} />
+                                Edit
+                              </button>
+                            </div>
                           </div>
                         ))
                       )}
@@ -753,14 +769,24 @@ export default function RegistrationView({ user }) {
                           </td>
                           <td>
                             {(user.role === 'admin' || user.role === 'registration') && (
-                              <button
-                                type="button"
-                                className="btn btn-danger btn-sm"
-                                onClick={() => handleDeletePatient(p)}
-                                title="Remove entry"
-                              >
-                                <Trash2 size={14} />
-                              </button>
+                              <div style={{ display: 'flex', gap: '6px' }}>
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  onClick={() => setEditingPatient(p)}
+                                  title="Edit patient info"
+                                >
+                                  <Edit3 size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-danger btn-sm"
+                                  onClick={() => handleDeletePatient(p)}
+                                  title="Remove entry"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
                             )}
                           </td>
                         </tr>
@@ -797,7 +823,15 @@ export default function RegistrationView({ user }) {
                         Issue: {p.healthIssue}
                       </div>
                       {(user.role === 'admin' || user.role === 'registration') && (
-                        <div style={{ marginTop: 8, display: 'flex', justifyContent: 'flex-end' }}>
+                        <div style={{ marginTop: 8, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => setEditingPatient(p)}
+                          >
+                            <Edit3 size={14} />
+                            Edit
+                          </button>
                           <button
                             type="button"
                             className="btn btn-danger btn-sm"
@@ -887,6 +921,16 @@ export default function RegistrationView({ user }) {
           </div>
         </div>
       )}
+
+      <EditPatientModal
+        patient={editingPatient}
+        camp={selectedCamp}
+        onClose={() => setEditingPatient(null)}
+        onSaved={async () => {
+          setEditingPatient(null);
+          await Promise.all([loadPatients(), loadCamps()]);
+        }}
+      />
     </div>
   );
 }

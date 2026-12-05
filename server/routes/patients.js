@@ -232,7 +232,7 @@ router.patch('/:id/complete', requireAuth, requireRole('admin', 'doctor'), async
   }
 });
 
-// Update patient details or prescription
+// Update patient details, doctor queue reassignment, or prescription
 router.patch('/:id', requireAuth, async (req, res) => {
   try {
     const patient = await Patient.findById(req.params.id);
@@ -240,16 +240,51 @@ router.patch('/:id', requireAuth, async (req, res) => {
       return res.status(404).json({ error: 'Patient not found.' });
     }
 
-    const { fName, middleName, lastName, age, weight, healthIssue, diagnosis, suggestedMedicine, status } =
-      req.body || {};
+    const {
+      fName,
+      middleName,
+      lastName,
+      age,
+      weight,
+      healthIssue,
+      doctorNo,
+      diagnosis,
+      suggestedMedicine,
+      status,
+    } = req.body || {};
 
-    if (fName !== undefined && String(fName).trim()) patient.fName = String(fName).trim();
+    const editingPatientInfo =
+      fName !== undefined ||
+      middleName !== undefined ||
+      lastName !== undefined ||
+      age !== undefined ||
+      weight !== undefined ||
+      healthIssue !== undefined ||
+      doctorNo !== undefined;
+
+    if (editingPatientInfo && !['admin', 'registration'].includes(req.user.role)) {
+      return res.status(403).json({
+        error: 'Only Admin or Registration staff can update patient registration details.',
+      });
+    }
+
+    if (fName !== undefined) {
+      if (!String(fName).trim()) {
+        return res.status(400).json({ error: 'Patient First Name cannot be empty.' });
+      }
+      patient.fName = String(fName).trim();
+    }
     if (middleName !== undefined) patient.middleName = String(middleName).trim();
-    if (lastName !== undefined && String(lastName).trim()) patient.lastName = String(lastName).trim();
+    if (lastName !== undefined) {
+      if (!String(lastName).trim()) {
+        return res.status(400).json({ error: 'Patient Last Name cannot be empty.' });
+      }
+      patient.lastName = String(lastName).trim();
+    }
 
     if (age !== undefined) {
       const parsedAge = Number(age);
-      if (Number.isNaN(parsedAge) || parsedAge < 0 || parsedAge > 120) {
+      if (age === '' || age === null || Number.isNaN(parsedAge) || parsedAge < 0 || parsedAge > 120) {
         return res.status(400).json({ error: 'Age must be between 0 and 120.' });
       }
       patient.age = Math.round(parsedAge);
@@ -257,15 +292,43 @@ router.patch('/:id', requireAuth, async (req, res) => {
 
     if (weight !== undefined) {
       const parsedWeight = Number(weight);
-      if (Number.isNaN(parsedWeight) || parsedWeight < 0 || parsedWeight > 120) {
+      if (weight === '' || weight === null || Number.isNaN(parsedWeight) || parsedWeight < 0 || parsedWeight > 120) {
         return res.status(400).json({ error: 'Weight must be between 0 and 120 kg.' });
       }
       patient.weight = Math.round(parsedWeight * 10) / 10;
     }
 
-    if (healthIssue !== undefined && String(healthIssue).trim()) {
+    if (healthIssue !== undefined) {
+      if (!String(healthIssue).trim()) {
+        return res.status(400).json({ error: 'Health Issue cannot be empty.' });
+      }
       patient.healthIssue = String(healthIssue).trim();
     }
+
+    // Only admin or registration can reassign a patient to a different doctor queue
+    if (doctorNo !== undefined && Number(doctorNo) !== patient.doctorNo) {
+      if (!['admin', 'registration'].includes(req.user.role)) {
+        return res.status(403).json({ error: 'Only Admin or Registration staff can change Doctor Queue.' });
+      }
+      const parsedDoctorNo = Number(doctorNo);
+      const camp = await Camp.findById(patient.campId);
+      if (!camp) {
+        return res.status(404).json({ error: 'Camp not found.' });
+      }
+      if (!Number.isInteger(parsedDoctorNo) || parsedDoctorNo < 1 || parsedDoctorNo > camp.numberOfDoctors) {
+        return res.status(400).json({
+          error: `Doctor No. must be between 1 and ${camp.numberOfDoctors}.`,
+        });
+      }
+      const updatedCamp = await Camp.findOneAndUpdate(
+        { _id: patient.campId },
+        { $inc: { [`doctorCounters.${parsedDoctorNo}`]: 1 } },
+        { new: true }
+      );
+      patient.doctorNo = parsedDoctorNo;
+      patient.doctorQueueNo = updatedCamp.doctorCounters.get(String(parsedDoctorNo));
+    }
+
     if (diagnosis !== undefined) patient.diagnosis = String(diagnosis).trim();
     if (suggestedMedicine !== undefined) patient.suggestedMedicine = String(suggestedMedicine).trim();
     if (status && ['waiting', 'completed'].includes(status)) {

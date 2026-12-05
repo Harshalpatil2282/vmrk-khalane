@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { api, formatDateTime, formatTime } from '../api';
+import EditPatientModal from './EditPatientModal';
 
 export default function AdminView() {
   const [tab, setTab] = useState('camps'); // 'camps' | 'users'
@@ -50,6 +51,7 @@ export default function AdminView() {
   const [loadingPatients, setLoadingPatients] = useState(false);
   const [patientSearch, setPatientSearch] = useState('');
   const [patientDocFilter, setPatientDocFilter] = useState('all');
+  const [editingPatient, setEditingPatient] = useState(null);
 
   // Create User Form
   const [userForm, setUserForm] = useState({
@@ -820,12 +822,13 @@ export default function AdminView() {
                           <th>Suggested Medicine</th>
                           <th>Reg. Time</th>
                           <th>Status</th>
+                          <th>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
                         {filteredCampPatients.length === 0 ? (
                           <tr>
-                            <td colSpan={9} style={{ textAlign: 'center', padding: '24px', color: '#777' }}>
+                            <td colSpan={10} style={{ textAlign: 'center', padding: '24px', color: '#777' }}>
                               No patients found.
                             </td>
                           </tr>
@@ -854,6 +857,17 @@ export default function AdminView() {
                                 ) : (
                                   <span className="badge badge-waiting">Waiting</span>
                                 )}
+                              </td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  onClick={() => setEditingPatient(p)}
+                                  title="Edit patient info"
+                                >
+                                  <Edit3 size={14} />
+                                  Edit
+                                </button>
                               </td>
                             </tr>
                           ))
@@ -900,6 +914,16 @@ export default function AdminView() {
                               <strong>Medicine:</strong> {p.suggestedMedicine}
                             </div>
                           )}
+                          <div style={{ marginTop: 8, display: 'flex', justifyContent: 'flex-end' }}>
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => setEditingPatient(p)}
+                            >
+                              <Edit3 size={14} />
+                              Edit Patient Info
+                            </button>
+                          </div>
                         </div>
                       ))
                     )}
@@ -1161,6 +1185,19 @@ export default function AdminView() {
           </div>
         </div>
       )}
+
+      <EditPatientModal
+        patient={editingPatient}
+        camp={viewingCamp}
+        onClose={() => setEditingPatient(null)}
+        onSaved={async () => {
+          setEditingPatient(null);
+          if (viewingCamp) {
+            await openCampPatients(viewingCamp);
+          }
+          await loadAll();
+        }}
+      />
     </div>
   );
 }
