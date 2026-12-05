@@ -1,0 +1,26 @@
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - vmrk_mongo_data:/data/db
+    ports:
+      - "27017:27017"
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    ports:
+      - "5000:5000"
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/vmrk_khalane
+      JWT_SECRET: change-this-secret-before-production
+      DEFAULT_ADMIN_USER: admin
+      DEFAULT_ADMIN_PASS: admin123
+
+volumes:
+  vmrk_mongo_data:
