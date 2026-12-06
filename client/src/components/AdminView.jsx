@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { api, formatDateTime, formatTime } from '../api';
 import EditPatientModal from './EditPatientModal';
+import { formatMedicineNamesOnly } from '../constants/medicalOptions';
 
 export default function AdminView() {
   const [tab, setTab] = useState('camps'); // 'camps' | 'users'
@@ -935,61 +936,124 @@ export default function AdminView() {
         </div>
       )}
 
-      {/* PRINT-ONLY REPORT WITH FULL CAMP DETAILS ON HEADING */}
+      {/* PRINT-ONLY PROFESSIONAL FORMATTED PDF REPORT (NO DOCTOR QUEUE, ONLY MEDICINE NAMES) */}
       {viewingCamp && (
-        <div className="print-only" style={{ padding: '16px' }}>
-          <div style={{ borderBottom: '3px solid #d87828', paddingBottom: '12px', marginBottom: '16px' }}>
-            <h1 style={{ margin: '0 0 4px 0', color: '#d87828', fontSize: '1.5rem' }}>
-              VMRK-Khalane Medical Camp — Patient List Report
-            </h1>
-            <div style={{ fontSize: '0.95rem', lineHeight: 1.6 }}>
-              <strong>Camp Name:</strong> {viewingCamp.name} &nbsp;|&nbsp;
-              <strong>Location:</strong> {viewingCamp.location} &nbsp;|&nbsp;
-              <strong>Date:</strong> {viewingCamp.date}
-              <br />
-              <strong>Total Doctors:</strong> {viewingCamp.numberOfDoctors} &nbsp;|&nbsp;
-              <strong>Total Patients:</strong> {filteredCampPatients.length} &nbsp;|&nbsp;
-              <strong>Printed:</strong> {formatDateTime(new Date().toISOString())}
-              {viewingCamp.description && (
-                <>
-                  <br />
-                  <strong>Camp Details:</strong> {viewingCamp.description}
-                </>
-              )}
+        <div className="print-only pdf-report">
+          <div className="pdf-header">
+            <div>
+              <h1 className="pdf-org-title">VMRK-KHALANE MEDICAL CAMP</h1>
+              <div className="pdf-org-sub">
+                Vishav Manav Ruhani Kendra — Official Patient Register &amp; Medical Report
+              </div>
+            </div>
+            <div style={{ textAlign: 'right', fontSize: '0.8rem', color: '#4b5563' }}>
+              <div>
+                <strong>Generated:</strong> {formatDateTime(new Date().toISOString())}
+              </div>
+              <div style={{ marginTop: 3 }}>
+                <span className="pdf-status-pill pdf-status-checked">
+                  {viewingCamp.isActive ? 'Active Camp' : 'Completed Camp'}
+                </span>
+              </div>
             </div>
           </div>
-          <table>
+
+          <div className="pdf-meta-box">
+            <div className="pdf-meta-grid">
+              <div>
+                <span className="pdf-meta-label">Camp Name</span>
+                <span className="pdf-meta-value">{viewingCamp.name}</span>
+              </div>
+              <div>
+                <span className="pdf-meta-label">Location</span>
+                <span className="pdf-meta-value">{viewingCamp.location}</span>
+              </div>
+              <div>
+                <span className="pdf-meta-label">Camp Date</span>
+                <span className="pdf-meta-value">{viewingCamp.date}</span>
+              </div>
+              <div>
+                <span className="pdf-meta-label">Total Doctors</span>
+                <span className="pdf-meta-value">{viewingCamp.numberOfDoctors}</span>
+              </div>
+              <div>
+                <span className="pdf-meta-label">Total Patients (Listed)</span>
+                <span className="pdf-meta-value">{filteredCampPatients.length}</span>
+              </div>
+              <div>
+                <span className="pdf-meta-label">Checked / Waiting</span>
+                <span className="pdf-meta-value">
+                  {filteredCampPatients.filter((p) => p.status === 'completed').length} Checked /{' '}
+                  {filteredCampPatients.filter((p) => p.status === 'waiting').length} Waiting
+                </span>
+              </div>
+            </div>
+            {viewingCamp.description && (
+              <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px dashed #f0c097', fontSize: '0.84rem' }}>
+                <strong>Camp Details:</strong> {viewingCamp.description}
+              </div>
+            )}
+          </div>
+
+          <table className="pdf-table">
             <thead>
               <tr>
-                <th>Main No.</th>
-                <th>Doc Queue</th>
-                <th>Patient Name</th>
-                <th>Age/Wt</th>
-                <th>Health Issue</th>
-                <th>Diagnosis</th>
-                <th>Suggested Medicine</th>
-                <th>Time</th>
-                <th>Status</th>
+                <th style={{ width: '58px', textAlign: 'center' }}>Main #</th>
+                <th style={{ width: '17%' }}>Patient Name</th>
+                <th style={{ width: '76px' }}>Age / Wt</th>
+                <th style={{ width: '19%' }}>Health Issue</th>
+                <th style={{ width: '17%' }}>Diagnosis</th>
+                <th style={{ width: '21%' }}>Medicine</th>
+                <th style={{ width: '68px' }}>Time</th>
+                <th style={{ width: '74px', textAlign: 'center' }}>Status</th>
               </tr>
             </thead>
             <tbody>
-              {filteredCampPatients.map((p) => (
-                <tr key={p.id}>
-                  <td>#{p.mainListNo}</td>
-                  <td>{p.doctorToken}</td>
-                  <td>{p.fullName}</td>
-                  <td>
-                    {p.age}y / {p.weight}kg
+              {filteredCampPatients.length === 0 ? (
+                <tr>
+                  <td colSpan={8} style={{ textAlign: 'center', padding: '18px', color: '#6b7280' }}>
+                    No patients recorded for this filter.
                   </td>
-                  <td>{p.healthIssue}</td>
-                  <td>{p.diagnosis || '-'}</td>
-                  <td style={{ whiteSpace: 'pre-line' }}>{p.suggestedMedicine || '-'}</td>
-                  <td>{formatTime(p.registeredAt)}</td>
-                  <td>{p.status === 'completed' ? 'Checked' : 'Waiting'}</td>
                 </tr>
-              ))}
+              ) : (
+                filteredCampPatients.map((p) => (
+                  <tr key={p.id}>
+                    <td style={{ textAlign: 'center', fontWeight: 700 }}>#{p.mainListNo}</td>
+                    <td style={{ fontWeight: 700 }}>{p.fullName}</td>
+                    <td>
+                      {p.age}y / {p.weight}kg
+                    </td>
+                    <td>{p.healthIssue}</td>
+                    <td>{p.diagnosis || '-'}</td>
+                    <td style={{ whiteSpace: 'pre-line', fontWeight: 500 }}>
+                      {formatMedicineNamesOnly(p.suggestedMedicine)}
+                    </td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{formatTime(p.registeredAt)}</td>
+                    <td style={{ textAlign: 'center' }}>
+                      <span
+                        className={`pdf-status-pill ${
+                          p.status === 'completed' ? 'pdf-status-checked' : 'pdf-status-waiting'
+                        }`}
+                      >
+                        {p.status === 'completed' ? 'Checked' : 'Waiting'}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
+
+          <div className="pdf-footer">
+            <div>
+              <strong>VMRK-Khalane Medical Camp Seva</strong> • Keep serving humanity.
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ borderTop: '1px solid #6b7280', width: '190px', paddingTop: '4px', marginTop: '24px' }}>
+                Camp Coordinator / Doctor Signature
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

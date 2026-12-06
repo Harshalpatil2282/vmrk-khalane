@@ -19,20 +19,7 @@ import {
 } from 'lucide-react';
 import { api, formatTime } from '../api';
 import EditPatientModal from './EditPatientModal';
-
-const COMMON_ISSUES = [
-  'Fever',
-  'Cold & Cough',
-  'High BP',
-  'Sugar / Diabetes',
-  'Body / Joint Pain',
-  'Eye Checkup',
-  'Stomach Pain',
-  'Headache',
-  'Skin Problem',
-  'Weakness',
-  'General Checkup',
-];
+import { COMMON_HEALTH_ISSUES, isTagSelected, toggleCommaTag } from '../constants/medicalOptions';
 
 export default function RegistrationView({ user }) {
   const [camps, setCamps] = useState([]);
@@ -115,19 +102,7 @@ export default function RegistrationView({ user }) {
   }, [selectedCamp, doctorNo]);
 
   function handleIssueChip(issue) {
-    if (!healthIssue.trim()) {
-      setHealthIssue(issue);
-      return;
-    }
-    const parts = healthIssue
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (parts.some((p) => p.toLowerCase() === issue.toLowerCase())) {
-      setHealthIssue(parts.filter((p) => p.toLowerCase() !== issue.toLowerCase()).join(', '));
-    } else {
-      setHealthIssue([...parts, issue].join(', '));
-    }
+    setHealthIssue((prev) => toggleCommaTag(prev, issue));
   }
 
   function adjustWeight(delta) {
@@ -142,25 +117,25 @@ export default function RegistrationView({ user }) {
     setError('');
 
     if (!selectedCampId) {
-      setError('Please select a camp first.');
+      setError('Please select a camp first. (कृपया प्रथम शिबिर निवडा.)');
       return;
     }
     if (!fName.trim() || !lastName.trim()) {
-      setError('Please enter First Name and Last Name.');
+      setError('Please enter First Name and Last Name. (कृपया पहिले नाव व आडनाव लिहा.)');
       return;
     }
     const parsedAge = Number(age);
     if (age === '' || Number.isNaN(parsedAge) || parsedAge < 0 || parsedAge > 120) {
-      setError('Please enter a valid Age between 0 and 120.');
+      setError('Please enter a valid Age between 0 and 120. (कृपया ० ते १२० दरम्यान योग्य वय लिहा.)');
       return;
     }
     const parsedWeight = Number(weight);
     if (weight === '' || Number.isNaN(parsedWeight) || parsedWeight < 0 || parsedWeight > 120) {
-      setError('Weight must be between 0 and 120 kg.');
+      setError('Weight must be between 0 and 120 kg. (वजन ० ते १२० किलो दरम्यान असावे.)');
       return;
     }
     if (!healthIssue.trim()) {
-      setError('Please enter or tap the Health Issue.');
+      setError('Please enter or tap the Health Issue. (कृपया आरोग्य समस्या लिहा किंवा निवडा.)');
       return;
     }
 
@@ -271,7 +246,7 @@ export default function RegistrationView({ user }) {
         <div className="camp-header-row">
           <div>
             <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--saffron-hover)', textTransform: 'uppercase' }}>
-              Active Medical Camp
+              Active Medical Camp • सक्रिय वैद्यकीय शिबिर
             </div>
             <h2 style={{ margin: '2px 0 6px 0', fontSize: '1.25rem' }}>
               {selectedCamp?.name}
@@ -284,10 +259,10 @@ export default function RegistrationView({ user }) {
                 <Calendar size={15} color="var(--saffron)" /> {selectedCamp?.date}
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <Stethoscope size={15} color="var(--saffron)" /> {selectedCamp?.numberOfDoctors} Doctors
+                <Stethoscope size={15} color="var(--saffron)" /> {selectedCamp?.numberOfDoctors} Doctors (डॉक्टर)
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <Users size={15} color="var(--saffron)" /> Total: <strong>{patients.length}</strong>
+                <Users size={15} color="var(--saffron)" /> Total (एकूण): <strong>{patients.length}</strong>
               </span>
             </div>
           </div>
@@ -295,7 +270,7 @@ export default function RegistrationView({ user }) {
           <div className="camp-controls-row">
             <div className="camp-select-box">
               <label className="form-label" htmlFor="reg-camp-select" style={{ marginBottom: 4, fontSize: '0.8rem' }}>
-                Switch Camp:
+                Switch Camp / शिबिर बदला:
               </label>
               <select
                 id="reg-camp-select"
@@ -319,7 +294,7 @@ export default function RegistrationView({ user }) {
               }}
             >
               <RefreshCw size={15} />
-              Refresh
+              Refresh / रिफ्रेश
             </button>
           </div>
         </div>
@@ -329,9 +304,9 @@ export default function RegistrationView({ user }) {
       <div className="grid-reg no-print">
         {/* LEFT: SIMPLE STEP-BY-STEP REGISTRATION FORM */}
         <div className="card">
-          <h2 className="card-title" style={{ color: 'var(--saffron-hover)', fontSize: '1.22rem' }}>
+          <h2 className="card-title" style={{ color: 'var(--saffron-hover)', fontSize: '1.18rem' }}>
             <UserPlus size={22} />
-            New Patient Registration
+            New Patient Registration • नवीन रुग्ण नोंदणी
           </h2>
 
           {error && (
@@ -345,13 +320,13 @@ export default function RegistrationView({ user }) {
             {/* Step 1: Patient Name */}
             <div className="form-group">
               <label className="form-label" htmlFor="p-fname">
-                1. First Name *
+                1. First Name * (पहिले नाव *)
               </label>
               <input
                 id="p-fname"
                 type="text"
                 className="form-input"
-                placeholder="Enter First Name"
+                placeholder="Enter First Name (पहिले नाव लिहा)"
                 value={fName}
                 onChange={(e) => setFName(e.target.value)}
                 required
@@ -361,13 +336,13 @@ export default function RegistrationView({ user }) {
             <div className="grid-2">
               <div className="form-group">
                 <label className="form-label" htmlFor="p-mname">
-                  Middle Name
+                  Middle Name (मधले नाव)
                 </label>
                 <input
                   id="p-mname"
                   type="text"
                   className="form-input"
-                  placeholder="Optional"
+                  placeholder="Optional (ऐच्छिक)"
                   value={middleName}
                   onChange={(e) => setMiddleName(e.target.value)}
                 />
@@ -375,13 +350,13 @@ export default function RegistrationView({ user }) {
 
               <div className="form-group">
                 <label className="form-label" htmlFor="p-lname">
-                  Last Name *
+                  Last Name * (आडनाव *)
                 </label>
                 <input
                   id="p-lname"
                   type="text"
                   className="form-input"
-                  placeholder="Enter Last Name"
+                  placeholder="Enter Last Name (आडनाव लिहा)"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   required
@@ -393,7 +368,7 @@ export default function RegistrationView({ user }) {
             <div className="grid-2">
               <div className="form-group">
                 <label className="form-label" htmlFor="p-age">
-                  2. Age (Years) *
+                  2. Age (Years) * (वय - वर्षे *)
                 </label>
                 <input
                   id="p-age"
@@ -410,7 +385,7 @@ export default function RegistrationView({ user }) {
 
               <div className="form-group">
                 <label className="form-label" htmlFor="p-weight">
-                  3. Weight (0–120 kg) *
+                  3. Weight (0–120 kg) * (वजन - किलो *)
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <button
@@ -466,9 +441,9 @@ export default function RegistrationView({ user }) {
                 onChange={(e) => setWeight(Number(e.target.value))}
                 aria-label="Weight slider 0 to 120 kg"
               />
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', color: '#666' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#666' }}>
                 <span>0 kg</span>
-                <span>Weight: <strong>{weight === '' ? 0 : weight} kg</strong></span>
+                <span>Weight (वजन): <strong>{weight === '' ? 0 : weight} kg</strong></span>
                 <span>120 kg</span>
               </div>
             </div>
@@ -476,24 +451,20 @@ export default function RegistrationView({ user }) {
             {/* Step 4: Health Issue */}
             <div className="form-group">
               <label className="form-label" htmlFor="p-issue">
-                4. Health Issue / Problem *
+                4. Health Issue / Problem * (आरोग्य समस्या / त्रास *)
               </label>
               <input
                 id="p-issue"
                 type="text"
                 className="form-input"
-                placeholder="Type or tap health issue below..."
+                placeholder="Type or tap health issue below (त्रास निवडा किंवा लिहा)..."
                 value={healthIssue}
                 onChange={(e) => setHealthIssue(e.target.value)}
                 required
               />
               <div className="chip-list">
-                {COMMON_ISSUES.map((issue) => {
-                  const active = healthIssue
-                    .toLowerCase()
-                    .split(',')
-                    .map((s) => s.trim())
-                    .includes(issue.toLowerCase());
+                {COMMON_HEALTH_ISSUES.map((issue) => {
+                  const active = isTagSelected(healthIssue, issue);
                   return (
                     <button
                       type="button"
@@ -511,11 +482,11 @@ export default function RegistrationView({ user }) {
             {/* Step 5: Select Doctor No */}
             <div className="form-group">
               <label className="form-label">
-                5. Select Doctor Queue (1 to {selectedCamp?.numberOfDoctors}) *
+                5. Select Doctor Queue (1 to {selectedCamp?.numberOfDoctors}) * (डॉक्टर रांग निवडा *)
               </label>
               <div className="doctor-grid">
                 {doctorNumbers.map((num) => {
-                  const docName = selectedCamp?.doctorNames?.[String(num)] || `Doctor ${num}`;
+                  const docName = selectedCamp?.doctorNames?.[String(num)] || `Doctor ${num} (डॉ. ${num})`;
                   const waitCount = doctorWaitingCounts[num] || 0;
                   const isSelected = doctorNo === num;
                   return (
@@ -527,7 +498,7 @@ export default function RegistrationView({ user }) {
                     >
                       <span className="doc-num">D{num}</span>
                       <span className="doc-name">{docName}</span>
-                      <span className="doc-wait">{waitCount} waiting</span>
+                      <span className="doc-wait">{waitCount} waiting (प्रतीक्षेत)</span>
                     </button>
                   );
                 })}
@@ -541,7 +512,9 @@ export default function RegistrationView({ user }) {
               disabled={submitting}
             >
               <CheckCircle2 size={21} />
-              {submitting ? 'Saving Patient...' : `REGISTER PATIENT IN D${doctorNo} QUEUE`}
+              {submitting
+                ? 'Saving Patient... (माहिती जतन होत आहे...)'
+                : `REGISTER PATIENT (रुग्ण नोंदणी) • D${doctorNo}`}
             </button>
           </form>
         </div>
@@ -565,7 +538,7 @@ export default function RegistrationView({ user }) {
                 onClick={() => setListTab('queues')}
               >
                 <Stethoscope size={17} />
-                Doctor Queues ({doctorNumbers.length})
+                Doctor Queues • डॉक्टर रांगा ({doctorNumbers.length})
               </button>
               <button
                 type="button"
@@ -573,7 +546,7 @@ export default function RegistrationView({ user }) {
                 onClick={() => setListTab('main')}
               >
                 <ListOrdered size={17} />
-                Main List ({patients.length})
+                Main List • मुख्य यादी ({patients.length})
               </button>
             </div>
 
@@ -588,20 +561,20 @@ export default function RegistrationView({ user }) {
                     type="text"
                     className="form-input"
                     style={{ paddingLeft: '32px' }}
-                    placeholder="Search name or #no..."
+                    placeholder="Search name / नाव किंवा नं..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </div>
                 <select
                   className="form-select"
-                  style={{ width: 'auto', minWidth: '140px', flex: '1 1 auto' }}
+                  style={{ width: 'auto', minWidth: '150px', flex: '1 1 auto' }}
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
                 >
-                  <option value="all">All Status</option>
-                  <option value="waiting">Waiting Only</option>
-                  <option value="completed">Checked Only</option>
+                  <option value="all">All Status (सर्व)</option>
+                  <option value="waiting">Waiting (प्रतीक्षेत)</option>
+                  <option value="completed">Checked (तपासलेले)</option>
                 </select>
               </div>
             )}
@@ -656,15 +629,15 @@ export default function RegistrationView({ user }) {
                         <div style={{ fontSize: '0.78rem', color: '#555' }}>{docName}</div>
                       </div>
                       <div style={{ textAlign: 'right', fontSize: '0.78rem', fontWeight: 700 }}>
-                        <div style={{ color: 'var(--amber)' }}>{docWaiting.length} Waiting</div>
-                        <div style={{ color: 'var(--green)' }}>{docCompletedCount} Checked</div>
+                        <div style={{ color: 'var(--amber)' }}>{docWaiting.length} Waiting (प्रतीक्षेत)</div>
+                        <div style={{ color: 'var(--green)' }}>{docCompletedCount} Checked (तपासलेले)</div>
                       </div>
                     </div>
 
                     <div style={{ padding: '10px', maxHeight: '420px', overflowY: 'auto' }}>
                       {docWaiting.length === 0 ? (
                         <div style={{ textAlign: 'center', color: '#888', padding: '18px 8px', fontSize: '0.9rem' }}>
-                          No patients waiting
+                          No patients waiting (प्रतीक्षेत कोणी नाही)
                         </div>
                       ) : (
                         docWaiting.map((p, idx) => (
@@ -693,7 +666,7 @@ export default function RegistrationView({ user }) {
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6, gap: 6 }}>
                               {idx === 0 ? (
                                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--saffron-hover)' }}>
-                                  ▶ Next / In Checkup
+                                  ▶ Next / पुढील तपासणी
                                 </span>
                               ) : (
                                 <span />
@@ -705,7 +678,7 @@ export default function RegistrationView({ user }) {
                                 onClick={() => setEditingPatient(p)}
                               >
                                 <Edit3 size={12} />
-                                Edit
+                                Edit (बदला)
                               </button>
                             </div>
                           </div>
@@ -723,13 +696,13 @@ export default function RegistrationView({ user }) {
                 <table>
                   <thead>
                     <tr>
-                      <th>Main No.</th>
-                      <th>Doctor Queue</th>
-                      <th>Patient Name</th>
-                      <th>Age / Wt</th>
-                      <th>Health Issue</th>
-                      <th>Time</th>
-                      <th>Status</th>
+                      <th>Main No. (मुख्य क्र.)</th>
+                      <th>Doctor (डॉक्टर)</th>
+                      <th>Name (नाव)</th>
+                      <th>Age / Wt (वय / वजन)</th>
+                      <th>Health Issue (त्रास)</th>
+                      <th>Time (वेळ)</th>
+                      <th>Status (स्थिती)</th>
                       <th>Action</th>
                     </tr>
                   </thead>
@@ -810,17 +783,17 @@ export default function RegistrationView({ user }) {
                           <span className="badge badge-saffron">{p.doctorToken}</span>
                         </div>
                         {p.status === 'completed' ? (
-                          <span className="badge badge-completed">Checked</span>
+                          <span className="badge badge-completed">Checked (तपासलेले)</span>
                         ) : (
-                          <span className="badge badge-waiting">Waiting</span>
+                          <span className="badge badge-waiting">Waiting (प्रतीक्षेत)</span>
                         )}
                       </div>
                       <div style={{ fontWeight: 700, fontSize: '1.02rem' }}>{p.fullName}</div>
                       <div style={{ fontSize: '0.88rem', color: '#444', marginTop: 3 }}>
-                        Age {p.age} yrs • {p.weight} kg • {formatTime(p.registeredAt)}
+                        Age (वय) {p.age} • {p.weight} kg • {formatTime(p.registeredAt)}
                       </div>
                       <div style={{ fontSize: '0.9rem', color: 'var(--saffron-hover)', fontWeight: 600, marginTop: 4 }}>
-                        Issue: {p.healthIssue}
+                        Issue (त्रास): {p.healthIssue}
                       </div>
                       {(user.role === 'admin' || user.role === 'registration') && (
                         <div style={{ marginTop: 8, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -830,7 +803,7 @@ export default function RegistrationView({ user }) {
                             onClick={() => setEditingPatient(p)}
                           >
                             <Edit3 size={14} />
-                            Edit
+                            Edit (बदला)
                           </button>
                           <button
                             type="button"
@@ -838,7 +811,7 @@ export default function RegistrationView({ user }) {
                             onClick={() => handleDeletePatient(p)}
                           >
                             <Trash2 size={14} />
-                            Remove
+                            Remove (काढा)
                           </button>
                         </div>
                       )}
@@ -860,7 +833,7 @@ export default function RegistrationView({ user }) {
                 <CheckCircle2 size={44} />
               </div>
               <h2 style={{ margin: '0 0 4px 0', color: 'var(--saffron-hover)' }}>
-                VMRK-Khalane • Patient Registered!
+                VMRK-Khalane • Patient Registered! (नोंदणी पूर्ण!)
               </h2>
               <div style={{ fontSize: '0.9rem', color: '#555' }}>
                 {tokenSlip.camp?.name} ({tokenSlip.camp?.date})
@@ -869,11 +842,11 @@ export default function RegistrationView({ user }) {
 
             <div className="token-numbers-row">
               <div className="token-box">
-                <div className="token-box-label">Main List No.</div>
+                <div className="token-box-label">Main List No. (मुख्य क्र.)</div>
                 <div className="token-box-value">#{tokenSlip.patient.mainListNo}</div>
               </div>
               <div className="token-box">
-                <div className="token-box-label">Doctor Queue No.</div>
+                <div className="token-box-label">Doctor Queue (डॉक्टर रांग)</div>
                 <div className="token-box-value">
                   D{tokenSlip.patient.doctorNo} #{tokenSlip.patient.doctorQueueNo}
                 </div>
@@ -891,23 +864,23 @@ export default function RegistrationView({ user }) {
               }}
             >
               <div>
-                <strong>Patient:</strong> {tokenSlip.patient.fullName}
+                <strong>Patient (रुग्ण):</strong> {tokenSlip.patient.fullName}
               </div>
               <div>
-                <strong>Age / Weight:</strong> {tokenSlip.patient.age} Years / {tokenSlip.patient.weight} kg
+                <strong>Age / Weight (वय / वजन):</strong> {tokenSlip.patient.age} Yrs / {tokenSlip.patient.weight} kg
               </div>
               <div>
-                <strong>Health Issue:</strong> {tokenSlip.patient.healthIssue}
+                <strong>Health Issue (त्रास):</strong> {tokenSlip.patient.healthIssue}
               </div>
               <div>
-                <strong>Registered At:</strong> {formatTime(tokenSlip.patient.registeredAt)}
+                <strong>Registered At (वेळ):</strong> {formatTime(tokenSlip.patient.registeredAt)}
               </div>
             </div>
 
             <div className="no-print" style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>
               <button type="button" className="btn btn-outline" style={{ flex: 1 }} onClick={() => window.print()}>
                 <Printer size={18} />
-                Print Slip
+                Print (प्रिंट)
               </button>
               <button
                 type="button"
@@ -915,7 +888,7 @@ export default function RegistrationView({ user }) {
                 style={{ flex: 2 }}
                 onClick={() => setTokenSlip(null)}
               >
-                OK, Next Patient →
+                OK, Next Patient (पुढील रुग्ण) →
               </button>
             </div>
           </div>

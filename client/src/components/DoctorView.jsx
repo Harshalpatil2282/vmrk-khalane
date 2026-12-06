@@ -14,29 +14,12 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { api, formatTime } from '../api';
-
-const QUICK_DIAGNOSES = [
-  'Viral Fever',
-  'Upper Respiratory Infection',
-  'Hypertension (High BP)',
-  'Diabetes / High Sugar',
-  'Osteoarthritis / Joint Pain',
-  'Acidity / Gastritis',
-  'Allergy / Skin Rash',
-  'General Weakness',
-  'Refractive / Eye Strain',
-];
-
-const QUICK_MEDICINES = [
-  'Tab. Paracetamol 500mg (1-0-1 x 3 days)',
-  'Tab. Cetirizine 10mg (0-0-1 x 5 days)',
-  'Tab. Pantoprazole 40mg (1-0-0 empty stomach x 5 days)',
-  'ORS Powder (1 packet in 1L water)',
-  'Tab. Vitamin B-Complex (0-1-0 x 10 days)',
-  'Tab. Calcium + D3 (0-1-0 x 15 days)',
-  'Syrup Cough Expectorant (10ml x 3 times)',
-  'Pain Relief Gel (Apply twice daily)',
-];
+import {
+  DOCTOR_DIAGNOSES,
+  DOCTOR_MEDICINES,
+  isTagSelected,
+  toggleCommaTag,
+} from '../constants/medicalOptions';
 
 export default function DoctorView({ user }) {
   const [camps, setCamps] = useState([]);
@@ -123,17 +106,7 @@ export default function DoctorView({ user }) {
   }, [queueData.currentPatient?.id]);
 
   function addDiagnosisTag(tag) {
-    if (!diagnosis.trim()) {
-      setDiagnosis(tag);
-      return;
-    }
-    const existing = diagnosis
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (!existing.some((x) => x.toLowerCase() === tag.toLowerCase())) {
-      setDiagnosis([...existing, tag].join(', '));
-    }
+    setDiagnosis((prev) => toggleCommaTag(prev, tag));
   }
 
   function appendMedicine(med) {
@@ -412,14 +385,14 @@ export default function DoctorView({ user }) {
                     required
                   />
                   <div className="chip-list">
-                    {QUICK_DIAGNOSES.map((tag) => (
+                    {DOCTOR_DIAGNOSES.map((tag) => (
                       <button
                         type="button"
                         key={tag}
-                        className="chip-btn"
+                        className={`chip-btn ${isTagSelected(diagnosis, tag) ? 'selected' : ''}`}
                         onClick={() => addDiagnosisTag(tag)}
                       >
-                        + {tag}
+                        {tag}
                       </button>
                     ))}
                   </div>
@@ -439,7 +412,7 @@ export default function DoctorView({ user }) {
                     onChange={(e) => setSuggestedMedicine(e.target.value)}
                   />
                   <div className="chip-list">
-                    {QUICK_MEDICINES.map((med) => (
+                    {DOCTOR_MEDICINES.map((med) => (
                       <button
                         type="button"
                         key={med}

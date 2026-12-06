@@ -1,9 +1,38 @@
+const mongoose = require('mongoose');
 const express = require('express');
 const Camp = require('../models/Camp');
 const Patient = require('../models/Patient');
 const { requireAuth, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
+
+// Keeps camp mainCounter and per-doctor doctorCounters synced to current max (or 0 when empty)
+async function syncCampCounters(campId) {
+  const objectCampId = typeof campId === 'string' ? new mongoose.Types.ObjectId(campId) : campId;
+  const rows = await Patient.aggregate([
+    { $match: { campId: objectCampId } },
+    {
+      $group: {
+        _id: '$doctorNo',
+        maxDocNo: { $max: '$doctorQueueNo' },
+        maxMainNo: { $max: '$mainListNo' },
+      },
+    },
+  ]);
+
+  let mainCounter = 0;
+  const doctorCounters = {};
+  for (const r of rows) {
+    if (r.maxMainNo > mainCounter) mainCounter = r.maxMainNo;
+    doctorCounters[String(r._id)] = r.maxDocNo;
+  }
+
+  await Camp.updateOne(
+    { _id: objectCampId },
+    { $set: { mainCounter, doctorCounters } }
+  );
+  return { mainCounter, doctorCounters };
+}
 
 function serializePatient(p) {
   return {
@@ -151,6 +180,23 @@ router.post('/', requireAuth, requireRole('admin', 'registration'), async (req, 
       return res.status(400).json({
         error: `Please select a valid Doctor No. between 1 and ${campCheck.numberOfDoctors}.`,
       });
+    }
+
+    // Self-heal stale counters if all patients (or all patients for this doctor) were previously deleted
+    const hasAnyPatients = await Patient.exists({ campId: campCheck._id });
+    if (!hasAnyPatients) {
+      await Camp.updateOne(
+        { _id: campCheck._id },
+        { $set: { mainCounter: 0, doctorCounters: {} } }
+      );
+    } else {
+      const hasDocPatients = await Patient.exists({ campId: campCheck._id, doctorNo: parsedDoctorNo });
+      if (!hasDocPatients && campCheck.doctorCounters?.get(String(parsedDoctorNo)) > 0) {
+        await Camp.updateOne(
+          { _id: campCheck._id },
+          { $set: { [`doctorCounters.${parsedDoctorNo}`]: 0 } }
+        );
+      }
     }
 
     // Atomically increment both the camp main list counter and the selected doctor's queue counter
@@ -306,6 +352,7 @@ router.patch('/:id', requireAuth, async (req, res) => {
     }
 
     // Only admin or registration can reassign a patient to a different doctor queue
+    let doctorReassigned = false;
     if (doctorNo !== undefined && Number(doctorNo) !== patient.doctorNo) {
       if (!['admin', 'registration'].includes(req.user.role)) {
         return res.status(403).json({ error: 'Only Admin or Registration staff can change Doctor Queue.' });
@@ -320,6 +367,13 @@ router.patch('/:id', requireAuth, async (req, res) => {
           error: `Doctor No. must be between 1 and ${camp.numberOfDoctors}.`,
         });
       }
+      const hasTargetDocPatients = await Patient.exists({ campId: patient.campId, doctorNo: parsedDoctorNo });
+      if (!hasTargetDocPatients && camp.doctorCounters?.get(String(parsedDoctorNo)) > 0) {
+        await Camp.updateOne(
+          { _id: patient.campId },
+          { $set: { [`doctorCounters.${parsedDoctorNo}`]: 0 } }
+        );
+      }
       const updatedCamp = await Camp.findOneAndUpdate(
         { _id: patient.campId },
         { $inc: { [`doctorCounters.${parsedDoctorNo}`]: 1 } },
@@ -327,6 +381,7 @@ router.patch('/:id', requireAuth, async (req, res) => {
       );
       patient.doctorNo = parsedDoctorNo;
       patient.doctorQueueNo = updatedCamp.doctorCounters.get(String(parsedDoctorNo));
+      doctorReassigned = true;
     }
 
     if (diagnosis !== undefined) patient.diagnosis = String(diagnosis).trim();
@@ -336,6 +391,9 @@ router.patch('/:id', requireAuth, async (req, res) => {
     }
 
     await patient.save();
+    if (doctorReassigned) {
+      await syncCampCounters(patient.campId);
+    }
     return res.json({ patient: serializePatient(patient) });
   } catch (err) {
     console.error('Update patient error:', err);
@@ -343,13 +401,14 @@ router.patch('/:id', requireAuth, async (req, res) => {
   }
 });
 
-// Delete patient entry (Admin or Registration)
+// Delete patient entry (Admin or Registration) and sync/reset camp queue counters
 router.delete('/:id', requireAuth, requireRole('admin', 'registration'), async (req, res) => {
   try {
     const deleted = await Patient.findByIdAndDelete(req.params.id);
     if (!deleted) {
       return res.status(404).json({ error: 'Patient not found.' });
     }
+    await syncCampCounters(deleted.campId);
     return res.json({ ok: true, deletedId: req.params.id });
   } catch (err) {
     console.error('Delete patient error:', err);

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Minus, Plus, Save, X } from 'lucide-react';
 import { api } from '../api';
+import { COMMON_HEALTH_ISSUES, isTagSelected, toggleCommaTag } from '../constants/medicalOptions';
 
 export default function EditPatientModal({ patient, camp, onClose, onSaved }) {
   const [fName, setFName] = useState('');
@@ -41,21 +42,21 @@ export default function EditPatientModal({ patient, camp, onClose, onSaved }) {
     setError('');
 
     if (!fName.trim() || !lastName.trim()) {
-      setError('First Name and Last Name are required.');
+      setError('First Name and Last Name are required. (पहिले नाव व आडनाव आवश्यक आहे.)');
       return;
     }
     const parsedAge = Number(age);
     if (age === '' || Number.isNaN(parsedAge) || parsedAge < 0 || parsedAge > 120) {
-      setError('Age must be between 0 and 120.');
+      setError('Age must be between 0 and 120. (वय ० ते १२० दरम्यान असावे.)');
       return;
     }
     const parsedWeight = Number(weight);
     if (weight === '' || Number.isNaN(parsedWeight) || parsedWeight < 0 || parsedWeight > 120) {
-      setError('Weight must be between 0 and 120 kg.');
+      setError('Weight must be between 0 and 120 kg. (वजन ० ते १२० किलो दरम्यान असावे.)');
       return;
     }
     if (!healthIssue.trim()) {
-      setError('Health Issue is required.');
+      setError('Health Issue is required. (आरोग्य समस्या आवश्यक आहे.)');
       return;
     }
 
@@ -92,10 +93,10 @@ export default function EditPatientModal({ patient, camp, onClose, onSaved }) {
         >
           <div>
             <h2 className="card-title" style={{ margin: 0, color: 'var(--saffron-hover)' }}>
-              Edit Patient Info
+              Edit Patient Info • रुग्ण माहिती बदला
             </h2>
             <div style={{ fontSize: '0.84rem', color: '#555', marginTop: 2 }}>
-              Main #{patient.mainListNo} • Current Token: <strong>{patient.doctorToken}</strong>
+              Main #{patient.mainListNo} • Token: <strong>{patient.doctorToken}</strong>
             </div>
           </div>
           <button type="button" className="btn btn-outline btn-sm" onClick={onClose} aria-label="Close">
@@ -112,7 +113,7 @@ export default function EditPatientModal({ patient, camp, onClose, onSaved }) {
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="form-label">First Name *</label>
+            <label className="form-label">First Name * (पहिले नाव *)</label>
             <input
               type="text"
               className="form-input"
@@ -124,7 +125,7 @@ export default function EditPatientModal({ patient, camp, onClose, onSaved }) {
 
           <div className="grid-2">
             <div className="form-group">
-              <label className="form-label">Middle Name</label>
+              <label className="form-label">Middle Name (मधले नाव)</label>
               <input
                 type="text"
                 className="form-input"
@@ -134,7 +135,7 @@ export default function EditPatientModal({ patient, camp, onClose, onSaved }) {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Last Name *</label>
+              <label className="form-label">Last Name * (आडनाव *)</label>
               <input
                 type="text"
                 className="form-input"
@@ -147,7 +148,7 @@ export default function EditPatientModal({ patient, camp, onClose, onSaved }) {
 
           <div className="grid-2">
             <div className="form-group">
-              <label className="form-label">Age (0–120) *</label>
+              <label className="form-label">Age * (वय: ०–१२०)</label>
               <input
                 type="number"
                 min={0}
@@ -160,7 +161,7 @@ export default function EditPatientModal({ patient, camp, onClose, onSaved }) {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Weight (0–120 kg) *</label>
+              <label className="form-label">Weight * (वजन: ०–१२० kg)</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <button
                   type="button"
@@ -213,7 +214,7 @@ export default function EditPatientModal({ patient, camp, onClose, onSaved }) {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Health Issue *</label>
+            <label className="form-label">Health Issue * (आरोग्य समस्या / त्रास *)</label>
             <input
               type="text"
               className="form-input"
@@ -221,10 +222,22 @@ export default function EditPatientModal({ patient, camp, onClose, onSaved }) {
               onChange={(e) => setHealthIssue(e.target.value)}
               required
             />
+            <div className="chip-list" style={{ maxHeight: '130px', overflowY: 'auto' }}>
+              {COMMON_HEALTH_ISSUES.map((issue) => (
+                <button
+                  type="button"
+                  key={issue}
+                  className={`chip-btn ${isTagSelected(healthIssue, issue) ? 'selected' : ''}`}
+                  onClick={() => setHealthIssue((prev) => toggleCommaTag(prev, issue))}
+                >
+                  {issue}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="form-group">
-            <label className="form-label">Doctor Queue (Changing assigns a new D# queue number)</label>
+            <label className="form-label">Doctor Queue (डॉक्टर रांग बदला)</label>
             <select
               className="form-select"
               value={doctorNo}
@@ -245,11 +258,11 @@ export default function EditPatientModal({ patient, camp, onClose, onSaved }) {
 
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '14px' }}>
             <button type="button" className="btn btn-outline" onClick={onClose}>
-              Cancel
+              Cancel (रद्द)
             </button>
             <button type="submit" className="btn btn-primary" disabled={saving}>
               <Save size={16} />
-              {saving ? 'Saving...' : 'Save Patient Info'}
+              {saving ? 'Saving...' : 'Save (जतन करा)'}
             </button>
           </div>
         </form>
